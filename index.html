@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brandon Archibald — Strategic Branding Agency</title>
+    <meta name="description" content="Systematic rebranding for companies that need to scale up, enter new markets, and increase customer trust.">
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', '882302994587216');
+    fbq('track', 'PageView');
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=882302994587216&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+
+    <!-- Calendly integration -->
+    <link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet">
+    <script src="https://assets.calendly.com/assets/external/widget.js" type="text/javascript" async></script>
+
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background: #fafbff; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef } = React;
+
+        function BrandonArchibaldLanding() {
+            const [formData, setFormData] = useState({
+                name: '',
+                email: '',
+                phone: '',
+                company: '',
+                help: '',
+                agreed: false
+            });
+
+            const [formErrors, setFormErrors] = useState({
+                name: '',
+                email: '',
+                phone: ''
+            });
+
+            const [activeAccordion, setActiveAccordion] = useState(null);
+            const [activeCase, setActiveCase] = useState(0);
+            const [currentImageIndex, setCurrentImageIndex] = useState(0);
+            const [formSubmitted, setFormSubmitted] = useState(false);
+            const [showAllTestimonials, setShowAllTestimonials] = useState(false);
+
+            const contactFormRef = useRef(null);
+
+            // ====== ИНТЕГРАЦИИ ======
+            const TELEGRAM_BOT_TOKEN = '8290191852:AAEPHsqCsFiBXxdqdbyLuNe7AHiEkTjrXLI';
+            const TELEGRAM_CHAT_ID = '-1003786081162';
+            const PIPEDRIVE_API_TOKEN = '65a85c319e3b2c3a6f389bb2ae78f3d15218e126';
+            const PIPEDRIVE_DOMAIN = 'brandonarchibald2';
+            // ========================
+
+            const sendToTelegram = async (data) => {
+                const message = `🔥 *Новая заявка с сайта!*
+
+👤 *Имя:* ${data.name}
+📧 *Email:* ${data.email}
+📱 *Телефон:* ${data.phone}
+🏢 *Компания:* ${data.company || 'Не указана'}
+❓ *Запрос:* ${data.help || 'Не указан'}
+📬 *Подписка:* ${data.agreed ? 'Да' : 'Нет'}
+
+📅 *Дата:* ${new Date().toLocaleString('ru-RU')}`;
+
+                try {
+                    await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            chat_id: TELEGRAM_CHAT_ID,
+                            text: message,
+                            parse_mode: 'Markdown'
+                        })
+                    });
+                    console.log('Telegram: отправлено');
+                } catch (error) {
+                    console.error('Telegram error:', error);
+                }
+            };
+
+            const sendToPipedrive = async (data) => {
+                try {
+                    const personResponse = await fetch(
+                        `https://${PIPEDRIVE_DOMAIN}.pipedrive.com/api/v1/persons?api_token=${PIPEDRIVE_API_TOKEN}`,
+                        {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                name: data.name,
+                                email: [{ value: data.email, primary: true }],
+                                phone: [{ value: data.phone, primary: true }]
+                            })
+                        }
+                    );
+                    const personData = await personResponse.json();
+                    const personId = personData.data?.id;
+
+                    await fetch(
+                        `https://${PIPEDRIVE_DOMAIN}.pipedrive.com/api/v1/deals?api_token=${PIPEDRIVE_API_TOKEN}`,
+                        {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                title: `Lead: ${data.name} - ${data.company || 'No company'}`,
+                                person_id: personId,
+                                status: 'open',
+                                visible_to: 3
+                            })
+                        }
+                    );
+                    console.log('Pipedrive: сделка создана');
+                } catch (error) {
+                    console.error('Pipedrive error:', error);
+                }
+            };
+
+            const scrollToForm = (e) => {
+                e.preventDefault();
+                contactFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            };
+
+            const handleInputChange = (e) => {
+                const { name, value, type, checked } = e.target;
+                setFormData(prev => ({
+                    ...prev,
+                    [name]: type === 'checkbox' ? checked : value
+                }));
+                if (formErrors[name]) {
+                    setFormErrors(prev => ({
+                        ...prev,
+                        [name]: ''
+                    }));
+                }
+            };
+
+            const validateEmail = (email) => {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                return emailRegex.test(email);
+            };
+
+            const validatePhone = (phone) => {
+                const phoneRegex = /^\d+$/;
+                return phoneRegex.test(phone);
+            };
+
+            const validateForm = () => {
+                const errors = { name: '', email: '', phone: '' };
+                let isValid = true;
+
+                if (!formData.name.trim()) {
+                    errors.name = 'Name is required';
+                    isValid = false;
+                }
+
+                if (!formData.email.trim()) {
+                    errors.email = 'Email is required';
+                    isValid = false;
+                } else if (!validateEmail(formData.email)) {
+                    errors.email = 'Please enter a valid email address';
+                    isValid = false;
+                }
+
+                if (!formData.phone.trim()) {
+                    errors.phone = 'Phone is required';
+                    isValid = false;
+                } else if (!validatePhone(formData.phone)) {
+                    errors.phone = 'Phone must contain digits only';
+                    isValid = false;
+                }
+
+                setFormErrors(errors);
+                return isValid;
+            };
+
+            const handleFormSubmit = async (e) => {
+                e.preventDefault();
+                
+                if (validateForm()) {
+                    Promise.all([
+                        sendToTelegram(formData),
+                        sendToPipedrive(formData)
+                    ]).catch(err => console.error('Integration error:', err));
+
+                    // Facebook Pixel - Lead Event
+                    if (typeof fbq !== 'undefined') {
+                        fbq('track', 'Lead', {
+                            content_name: formData.company || 'Contact Form',
+                            content_category: formData.help || 'General Inquiry'
+                        });
+                    }
+                    setFormSubmitted(true);
+                }
+            };
+
+            const openCalendly = () => {
+                // Facebook Pixel - Schedule Event
+                if (typeof fbq !== 'undefined') {
+                    fbq('track', 'Schedule');
+                }
+                Calendly.initPopupWidget({
+                    url: 'https://calendly.com/brandon_archibald/30min?month=2025-05'
+                });
+                return false;
+            };
+
+            const toggleAccordion = (index) => {
+                setActiveAccordion(activeAccordion === index ? null : index);
+            };
+
+            const casesData = [
+                {
+                    id: 1, title: "Arcturus", category: "Premium Outdoor & Home",
+                    description: ["ARCTURUS — the leading premium blanket brand on Amazon US, bridging the gap between rugged outdoor adventure and cozy home comfort.", "Built around the 'Guiding Star' concept, the identity unifies diverse product lines—from hunting gear to wool blankets—under one celestial theme."],
+                    images: ["img/Arcturus.png", "img/Arcturus1.png", "img/Arcturus2.png", "img/Arcturus3.png", "img/Arcturus4.png", "img/Arcturus5.png", "img/Arcturus6.png"]
+                },
+                {
+                    id: 2, title: "Sushiboi", category: "Sushi Retailer",
+                    description: ["SUSHIBOI — a fast-growing US sushi retailer delivering fresh, on-site craftsmanship to grocery stores nationwide.", "Built around the 'Upstream' metaphor, the identity features a waving flag logotype inspired by the perseverance of the koi fish."],
+                    images: ["img/Sushiboi1.png", "img/Sushiboi2.png", "img/Sushiboi3.png", "img/Sushiboi4.png", "img/Sushiboi5.png", "img/Sushiboi6.png"]
+                },
+                {
+                    id: 3, title: "FEYNLAB®", category: "Nano-Ceramic Coatings",
+                    description: ["FEYNLAB® — a US-based leader in automotive nano-ceramic coatings driven by rigorous scientific R&D.", "Built around the concept of 'Solid Science', the identity adopts a precise laboratory aesthetic with custom technical typography."],
+                    images: ["img/FeynLab.png", "img/FeynLab1.png", "img/FeynLab2.png", "img/FeynLab3.png", "img/FeynLab4.png", "img/FeynLab5.png", "img/FeynLab6.png"]
+                },
+                {
+                    id: 4, title: "Kanjo", category: "Automotive Lifestyle",
+                    description: ["Kanjo — a niche car care brand channeling the raw energy of 80s and 90s JDM street culture.", "Built around the 'DIY Wildstyle' concept, the identity captures the spirit of midnight Tokyo drifting."],
+                    images: ["img/Kanjo.png","img/Kanjo1.png", "img/Kanjo2.png", "img/Kanjo3.png", "img/Kanjo4.png", "img/Kanjo5.png", "img/Kanjo6.png"]
+                }
+            ];
+
+            const currentCase = casesData[activeCase];
+            const nextImage = () => setCurrentImageIndex((prev) => (prev + 1) % currentCase.images.length);
+            const prevImage = () => setCurrentImageIndex((prev) => (prev - 1 + currentCase.images.length) % currentCase.images.length);
+            const switchCase = (index) => { setActiveCase(index); setCurrentImageIndex(0); };
+
+            const testimonials = [
+                { text: "The team delivered high-quality design solutions that significantly improved our packaging and helped us optimize costs. They demonstrated strong creativity, worked efficiently with our feedback, and met all deadlines. Communication was smooth, and the overall process felt well-structured and professional.", name: "Kevin Erickson", role: "CEO, Arcturus", initials: "KE", photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face" },
+                { text: "Brandon Archibald delivered a professional and cohesive brand identity that helped us build trust and stand out in a highly competitive market. The team provided a clear roadmap for product branding and sales flows, combining strong strategic thinking with exceptional design execution.", name: "Boris Krasnov", role: "CEO, Companions Animal Apothecary LLC", initials: "BK", photo: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face" },
+                { text: "Brandon Archibald delivered a refined and cohesive visual identity that clearly reflected our mission. The flexible brand system was thoughtfully adapted for intensive use, and we were fully satisfied with both the creative direction and the overall process. The team was responsive, flexible, and proactive throughout the project.", name: "Leonid Goncharov", role: "CEO & Co-Founder, Work&Go", initials: "LG", photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face" },
+                { text: "Brandon Archibald's work led to increased guest interest, stronger resonance across international marketing channels, and over 80% occupancy in the first month of operations. The team was highly responsive, delivered on time, and collaborated seamlessly with our internal team. Overall, the results exceeded our expectations.", name: "Katerina K.", role: "Executive, Elaia Hotel", initials: "KK", photo: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face" },
+                { text: "We were very pleased with the work delivered by Brandon Archibald and appreciated the thoroughness and attention to detail in the designs. The team met all deadlines, maintained clear communication throughout the project, and demonstrated a strong understanding of our needs and goals.", name: "Ihor Turchyn", role: "CEO, Hide Hotel", initials: "IT", photo: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=100&h=100&fit=crop&crop=face" }
+            ];
+
+            const socialLinks = [
+                { name: "INSTAGRAM", url: "https://www.instagram.com/brandon_archibald_global/" },
+                { name: "BEHANCE", url: "https://www.behance.net/brandon_archibald" },
+                { name: "CLUTCH", url: "https://clutch.co/profile/brandon-archibald-0" },
+                { name: "LINKEDIN", url: "https://www.linkedin.com/company/brandon-archibald/posts/?feedView=all" },
+                { name: "PINTEREST", url: "https://www.pinterest.com/brandon_archibald/" }
+            ];
+
+            const Logo = ({ color = "white", width = 214 }) => (
+                <svg width={width} height={width * 23 / 214} viewBox="0 0 214 23" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M53.4667 4.70817C56.1109 4.70817 58.01 6.08098 58.01 8.11959C58.01 9.22925 57.5059 10.1582 56.6784 10.7859C57.75 11.493 58.4158 12.6629 58.4158 14.1181C58.4158 16.5815 56.5199 18.2365 53.8725 18.2365H47.9786V4.70817H53.4699H53.4667ZM50.6989 7.23186V9.9965H53.4635C54.5732 9.9965 55.2802 9.51142 55.2802 8.62369C55.2802 7.73596 54.5732 7.23186 53.4635 7.23186H50.6989ZM50.6989 12.5202V15.7097H53.8694C54.979 15.7097 55.686 15.1453 55.686 14.1149C55.686 13.0845 54.979 12.5202 53.8694 12.5202H50.6989Z" fill={color}/>
+                    <path d="M59.7539 8.13867H62.379V9.45124L65.4068 8.13867V10.8653L62.379 12.0764V18.2334H59.7539V8.13867Z" fill={color}/>
+                    <path d="M66.1387 13.1858C66.1387 10.1168 68.3199 7.93555 71.389 7.93555C72.3972 7.93555 73.2849 8.23991 74.0141 8.78523V8.13846H76.6392V18.2332H74.0141V17.5864C73.2881 18.1318 72.4003 18.4361 71.389 18.4361C68.3199 18.4361 66.1387 16.277 66.1387 13.1858ZM74.0141 13.1858C74.0141 11.4706 72.9837 10.361 71.389 10.361C69.7942 10.361 68.7638 11.4706 68.7638 13.1858C68.7638 14.9011 69.7942 16.0107 71.389 16.0107C72.9837 16.0107 74.0141 14.9011 74.0141 13.1858Z" fill={color}/>
+                    <path d="M78.4406 8.13866H81.0657V8.78544C81.6713 8.24012 82.4575 7.93575 83.3453 7.93575C85.7073 7.93575 87.4225 9.69219 87.4225 12.1747V18.2302H84.7973V12.1747C84.7973 11.1062 84.0111 10.358 82.9394 10.358C81.8678 10.358 81.0625 11.1062 81.0625 12.1747V18.2302H78.4374V8.13549L78.4406 8.13866Z" fill={color}/>
+                    <path d="M88.7676 13.1858C88.7676 10.1168 90.9489 7.93554 94.0179 7.93554C95.0261 7.93554 95.9138 8.2399 96.643 8.78522V4.70801H99.2681V18.2332H96.643V17.5864C95.917 18.1317 95.0292 18.4361 94.0179 18.4361C90.9489 18.4361 88.7676 16.277 88.7676 13.1858ZM96.6398 13.1858C96.6398 11.4706 95.6094 10.3609 94.0147 10.3609C92.4199 10.3609 91.3895 11.4706 91.3895 13.1858C91.3895 14.901 92.4199 16.0107 94.0147 16.0107C95.6094 16.0107 96.6398 14.901 96.6398 13.1858Z" fill={color}/>
+                    <path d="M100.605 13.1858C100.605 10.1168 102.787 7.93555 105.856 7.93555C108.925 7.93555 111.103 10.1168 111.103 13.1858C111.103 16.2548 108.922 18.4361 105.856 18.4361C102.79 18.4361 100.605 16.277 100.605 13.1858ZM108.478 13.1858C108.478 11.4706 107.447 10.361 105.853 10.361C104.258 10.361 103.227 11.4706 103.227 13.1858C103.227 14.9011 104.258 16.0107 105.853 16.0107C107.447 16.0107 108.478 14.9011 108.478 13.1858Z" fill={color}/>
+                    <path d="M112.445 8.13846H115.07V8.78523C115.675 8.23991 116.462 7.93555 117.349 7.93555C119.711 7.93555 121.426 9.69198 121.426 12.1745V18.23H118.801V12.1745C118.801 11.106 118.015 10.3578 116.943 10.3578C115.872 10.3578 115.067 11.106 115.067 12.1745V18.23H112.441V8.13529L112.445 8.13846Z" fill={color}/>
+                    <path d="M137.241 15.7478H131.204L130.196 18.2303H127.27L132.862 4.70508H135.586L141.178 18.2303H138.252L137.244 15.7478H137.241ZM136.213 13.2241L134.235 8.36062L132.238 13.2241H136.213Z" fill={color}/>
+                    <path d="M142.215 8.13867H144.84V9.45124L147.868 8.13867V10.8653L144.84 12.0764V18.2334H142.215V8.13867Z" fill={color}/>
+                    <path d="M156.438 12.682C156.257 11.2489 155.287 10.3612 153.854 10.3612C152.259 10.3612 151.229 11.4709 151.229 13.1861C151.229 14.9013 152.259 16.011 153.854 16.011C155.287 16.011 156.257 15.1232 156.438 13.6902H159.082C158.86 16.5151 156.761 18.4332 153.854 18.4332C150.785 18.4332 148.604 16.2741 148.604 13.1829C148.604 10.0917 150.785 7.93262 153.854 7.93262C156.739 7.93262 158.86 9.86977 159.082 12.6756H156.438V12.682Z" fill={color}/>
+                    <path d="M160.441 4.70801H163.066V8.60451C163.69 8.18283 164.48 7.93871 165.345 7.93871C167.707 7.93871 169.423 9.69515 169.423 12.1776V18.2332H166.797V12.1776C166.797 11.1092 166.011 10.3609 164.94 10.3609C163.868 10.3609 163.063 11.1092 163.063 12.1776V18.2332H160.438V4.70801H160.441Z" fill={color}/>
+                    <path d="M171.209 4.70801H173.834V7.13024H171.209V4.70801ZM171.209 8.13528H173.834V18.23H171.209V8.13528Z" fill={color}/>
+                    <path d="M175.615 4.70817H178.24V8.78538C178.966 8.24006 179.854 7.9357 180.865 7.9357C183.934 7.9357 186.113 10.117 186.113 13.186C186.113 16.255 183.931 18.4363 180.865 18.4363C179.857 18.4363 178.97 18.1319 178.24 17.5866V18.2334H175.615V4.70817ZM183.491 13.186C183.491 11.4708 182.46 10.3611 180.865 10.3611C179.271 10.3611 178.24 11.4708 178.24 13.186C178.24 14.9012 179.271 16.0109 180.865 16.0109C182.46 16.0109 183.491 14.9012 183.491 13.186Z" fill={color}/>
+                    <path d="M187.254 13.186C187.254 10.117 189.435 7.93575 192.504 7.93575C193.512 7.93575 194.4 8.24012 195.129 8.78544V8.13866H197.754V18.2334H195.129V17.5866C194.403 18.132 193.516 18.4363 192.504 18.4363C189.435 18.4363 187.254 16.2772 187.254 13.186ZM195.126 13.186C195.126 11.4708 194.096 10.3612 192.501 10.3612C190.906 10.3612 189.876 11.4708 189.876 13.186C189.876 14.9013 190.906 16.0109 192.501 16.0109C194.096 16.0109 195.126 14.9013 195.126 13.186Z" fill={color}/>
+                    <path d="M199.533 18.2332V4.70801H202.158V18.2332H199.533Z" fill={color}/>
+                    <path d="M203.5 13.1858C203.5 10.1168 205.681 7.93554 208.75 7.93554C209.758 7.93554 210.646 8.2399 211.375 8.78522V4.70801H214.001V18.2332H211.375V17.5864C210.649 18.1317 209.762 18.4361 208.75 18.4361C205.681 18.4361 203.5 16.277 203.5 13.1858ZM211.372 13.1858C211.372 11.4706 210.342 10.3609 208.747 10.3609C207.152 10.3609 206.122 11.4706 206.122 13.1858C206.122 14.901 207.152 16.0107 208.747 16.0107C210.342 16.0107 211.372 14.901 211.372 13.1858Z" fill={color}/>
+                    <path d="M16.7274 18.2586H0V22.9668H16.7274V18.2586Z" fill={color}/>
+                    <path d="M34.45 18.2588H17.7227V22.9669H34.45V18.2588Z" fill={color}/>
+                    <path fillRule="evenodd" clipRule="evenodd" d="M33.5569 17.2604L31.4644 5.7041H20.6531L18.6113 17.2604H25.5863V11.3761H26.5819V17.2604H33.5537H33.5569Z" fill={color}/>
+                    <path fillRule="evenodd" clipRule="evenodd" d="M15.9411 17.26H8.8615V0C12.7707 0 15.9411 3.16095 15.9411 7.06062V17.26Z" fill={color}/>
+                    <path fillRule="evenodd" clipRule="evenodd" d="M34.4495 4.70814V0H30.1789L29.7573 2.35248H28.7617L28.3464 0H23.8348L23.4195 2.35248H22.424L22.0086 0H17.7285V4.70814H34.4559H34.4495Z" fill={color}/>
+                    <path fillRule="evenodd" clipRule="evenodd" d="M0 0L0.415331 2.35248H3.93137V3.34801H0.786275V14.9043H5.78292L7.86275 3.34801V0H0ZM3.1451 6.27752C2.71392 6.27752 2.35882 5.92559 2.35882 5.49441C2.35882 5.06323 2.71392 4.71131 3.1451 4.71131C3.57628 4.71131 3.93137 5.06323 3.93137 5.49441C3.93137 5.92559 3.57628 6.27752 3.1451 6.27752Z" fill={color}/>
+                </svg>
+            );
+
+            const ClutchIcon = () => (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="11" stroke="#E5E7EB" strokeWidth="2" fill="white"/>
+                    <path d="M12 6C8.686 6 6 8.686 6 12C6 15.314 8.686 18 12 18C13.657 18 15.157 17.343 16.243 16.243" stroke="#1F1F1F" strokeWidth="2" strokeLinecap="round"/>
+                    <circle cx="12" cy="12" r="2" fill="#FF3D2E"/>
+                </svg>
+            );
+
+            {/* ============================================================
+                🎨 3D ELEMENTS - ЗАМЕНИ ПУТИ К СВОИМ КАРТИНКАМ ЗДЕСЬ
+                
+                Найти в коде: Ctrl+F → "3D-ELEMENT-1" или "3D-ELEMENT-2" или "3D-ELEMENT-3"
+                
+                Положи свои картинки в папку img/ и замени пути ниже:
+                - img/3d-element-1.png → твоя первая 3D картинка (по центру, главная)
+                - img/3d-element-2.png → твоя вторая 3D картинка (слева сверху)
+                - img/3d-element-3.png → твоя третья 3D картинка (справа снизу)
+            ============================================================ */}
+            
+            const Background3D = () => (
+                <div className="bg-3d-elements">
+                    {/* 3D-ELEMENT-1: Главный элемент по центру */}
+                    <img src="img/ttt.png" alt="" className="bg-3d-img bg-3d-img-1" />
+                    
+                    {/* 3D-ELEMENT-2: Элемент слева сверху */}
+                    <img src="img/2dg" alt="" className="bg-3d-img bg-3d-img-2" />
+                    
+                    {/* 3D-ELEMENT-3: Элемент справа снизу */}
+                    <img src="img/.png" alt="" className="bg-3d-img bg-3d-img-3" />
+                </div>
+            )
+
+            const valueCards = [
+                { label: "a.", title: "Experience-driven diagnostics.", text: "Tell us about your current bottlenecks (low prices or low awareness), and we'll help identify the root cause based on our client cases. We'll explore whether the issue is purely visual or if there's a deeper gap between your status and your look." },
+                { label: "b.", title: "Finding a safe path forward.", text: "We'll discuss how to refresh your project without alienating existing customers. Based on what has worked for others, we'll suggest ways to attract a more premium audience while staying true to your brand." },
+                { label: "c.", title: "Expert recommendations & insights.", text: "Instead of a rigid plan, you'll get honest feedback and a sense of direction. We will share which strategies and services from our portfolio can best help you evolve from \"outdated\" to \"market leader\"." }
+            ];
+
+            return (
+                <div style={{ color: '#1a1a2e', minHeight: '100vh', overflowX: 'hidden' }}>
+                    <style>{`
+                        * { margin: 0; padding: 0; box-sizing: border-box; }
+                        
+                        /* ============================================================
+                           🎨 3D ELEMENTS STYLES
+                           Здесь можно настроить размеры и позиции 3D элементов
+                        ============================================================ */
+                        .bg-3d-elements { 
+                            position: absolute; 
+                            top: 0; 
+                            left: 0; 
+                            width: 100%; 
+                            height: 100%; 
+                            pointer-events: none; 
+                            overflow: hidden; 
+                            z-index: 0; 
+                        }
+                        
+                        .bg-3d-img { 
+                            position: absolute; 
+                            object-fit: contain;
+                        }
+                        
+                        /* 3D-ELEMENT-1: Главный элемент по центру */
+                        .bg-3d-img-1 { 
+                            width:1500px; 
+                            height: auto; 
+                            top: 50%; 
+                            left: 50%; 
+                            transform: translate(-50%, -50%); 
+                            animation: float1 8s ease-in-out infinite; 
+                            opacity: 0.9; 
+                        }
+                        
+                    
+                        
+                        @keyframes float1 { 
+                            0%, 100% { transform: translate(-50%, -50%) rotate(-1deg); } 
+                            50% { transform: translate(-50%, -52%) rotate(1deg); } 
+                        }
+                        @keyframes float2 { 
+                            0%, 100% { transform: translateY(0) rotate(0deg); } 
+                            50% { transform: translateY(-15px) rotate(5deg); } 
+                        }
+                        @keyframes float3 { 
+                            0%, 100% { transform: translateY(0) rotate(0deg); } 
+                            50% { transform: translateY(-20px) rotate(-5deg); } 
+                        }
+                        
+                        .header { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 12px 24px; z-index: 1000; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 100px; width: calc(100% - 48px); max-width: 1200px; box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1); border: 1px solid rgba(255, 255, 255, 0.5); }
+                        .logo { display: flex; align-items: center; }
+                        .btn-header { background: linear-gradient(135deg, #A78BFA 0%, #818CF8 50%, #93C5FD 100%); color: white; border: none; padding: 14px 28px; border-radius: 100px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; text-decoration: none; }
+                        .btn-header:hover { transform: scale(1.05); box-shadow: 0 8px 25px rgba(167, 139, 250, 0.4); }
+                        
+                        /* HERO - БЕЛЫЙ ФОН */
+                        .hero { 
+                            min-height: 100vh; 
+                            display: flex; 
+                            flex-direction: column; 
+                            align-items: center; 
+                            justify-content: center; 
+                            text-align: center; 
+                            padding: 140px 48px 100px; 
+                            position: relative; 
+                            overflow: hidden; 
+                            background: #FFFFFF; 
+                        }
+                        
+                        .hero-content { position: relative; z-index: 1; max-width: 800px; }
+                        .hero h1 { font-size: clamp(40px, 6vw, 64px); font-weight: 800; line-height: 1.1; margin-bottom: 28px; color: #1a1a2e; letter-spacing: -0.02em; }
+                        .hero p { font-size: 18px; line-height: 1.7; color: #4b5563; margin-bottom: 40px; max-width: 600px; margin-left: auto; margin-right: auto; font-weight: 400; }
+                        .hero-btn { background: linear-gradient(135deg, #A78BFA 0%, #818CF8 50%, #93C5FD 100%); color: white; border: none; padding: 20px 48px; border-radius: 100px; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 8px 30px rgba(167, 139, 250, 0.4); text-decoration: none; display: inline-block; }
+                        .hero-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(167, 139, 250, 0.5); }
+                        .value-section { padding: 100px 48px; background: linear-gradient(180deg, #F3E8FF 0%, #FAFBFF 100%); position: relative; overflow: hidden; }
+                        .value-wrapper { max-width: 1200px; margin: 0 auto; position: relative; z-index: 1; }
+                        .value-header { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start; }
+                        .value-left { position: sticky; top: 120px; }
+                        .value-title h2 { font-size: clamp(32px, 4vw, 44px); font-weight: 800; color: #1a1a2e; line-height: 1.2; margin-bottom: 32px; }
+                        .ceo-card { background: white; border-radius: 24px; padding: 32px; box-shadow: 0 4px 30px rgba(0, 0, 0, 0.08); border: 1px solid #f0f0f5; }
+                        .ceo-header { display: flex; gap: 20px; margin-bottom: 20px; }
+                        .ceo-photo { width: 100px; height: 100px; border-radius: 20px; object-fit: cover; flex-shrink: 0; }
+                        .ceo-info h3 { font-size: 18px; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; }
+                        .ceo-info p { font-size: 14px; color: #A78BFA; font-weight: 600; margin-bottom: 8px; }
+                        .ceo-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+                        .ceo-badge { font-size: 10px; color: #6b7280; background: #f3f4f6; padding: 4px 10px; border-radius: 50px; font-weight: 500; }
+                        .ceo-text { font-size: 14px; color: #4b5563; line-height: 1.7; }
+                        .ceo-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #f0f0f5; }
+                        .ceo-stat { text-align: center; }
+                        .ceo-stat-value { font-size: 24px; font-weight: 800; color: #A78BFA; }
+                        .ceo-stat-label { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+                        .value-cards { display: flex; flex-direction: column; gap: 16px; }
+                        .value-card { background: white; border-radius: 20px; padding: 28px 32px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04); border: 1px solid #f0f0f5; cursor: pointer; transition: all 0.3s ease; }
+                        .value-card:hover { box-shadow: 0 8px 30px rgba(167, 139, 250, 0.15); border-color: rgba(167, 139, 250, 0.3); }
+                        .value-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+                        .value-card-left { flex: 1; }
+                        .value-card-label { display: inline-block; font-size: 14px; color: #A78BFA; font-weight: 700; margin-bottom: 12px; }
+                        .value-card h3 { font-size: 18px; font-weight: 700; color: #1a1a2e; line-height: 1.4; }
+                        .value-card-toggle { width: 36px; height: 36px; border-radius: 50%; background: #F3E8FF; display: flex; align-items: center; justify-content: center; color: #A78BFA; font-size: 20px; font-weight: 300; flex-shrink: 0; transition: all 0.3s ease; }
+                        .value-card.active .value-card-toggle { background: linear-gradient(135deg, #A78BFA 0%, #818CF8 100%); color: white; }
+                        .value-card-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease, margin-top 0.3s ease; }
+                        .value-card.active .value-card-content { max-height: 200px; margin-top: 16px; }
+                        .value-card p { font-size: 15px; color: #6b7280; line-height: 1.7; }
+                        .value-outcome { margin-top: 24px; padding: 20px; background: #F3E8FF; border-radius: 16px; }
+                        .value-outcome p { font-size: 14px; color: #6b7280; line-height: 1.6; margin: 0; }
+                        .value-outcome strong { color: #1a1a2e; }
+                        .connect-section { padding: 100px 48px; background: #fafbff; position: relative; overflow: hidden; }
+                        .connect-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; max-width: 1100px; margin: 0 auto; position: relative; z-index: 1; }
+                        .connect-left h2 { font-size: 40px; font-weight: 800; margin-bottom: 16px; color: #1a1a2e; }
+                        .connect-left p { font-size: 15px; color: #6b7280; line-height: 1.7; max-width: 400px; }
+                        .contact-card { background: white; border-radius: 20px; padding: 32px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06); border: 1px solid #f0f0f5; }
+                        .form-group { margin-bottom: 16px; }
+                        .form-input { width: 100%; padding: 14px 16px; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 14px; font-family: inherit; background: #fafbff; outline: none; transition: all 0.3s ease; }
+                        .form-input:focus { border-color: #A78BFA; background: white; box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.1); }
+                        .form-input::placeholder { color: #9ca3af; }
+                        .form-input.error { border-color: #ef4444; background: #fef2f2; }
+                        .form-input.error:focus { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1); }
+                        .error-message { display: block; color: #ef4444; font-size: 12px; margin-top: 6px; padding-left: 4px; }
+                        .checkbox-group { display: flex; align-items: flex-start; gap: 10px; margin: 20px 0; }
+                        .checkbox-group input { margin-top: 3px; cursor: pointer; width: 16px; height: 16px; accent-color: #A78BFA; }
+                        .checkbox-group label { font-size: 13px; color: #6b7280; line-height: 1.5; }
+                        .btn-submit { background: linear-gradient(135deg, #A78BFA 0%, #818CF8 100%); color: white; border: none; padding: 14px 28px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(167, 139, 250, 0.3); width: 100%; }
+                        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(167, 139, 250, 0.4); }
+                        .form-success { text-align: center; padding: 40px 20px; }
+                        .form-success .success-icon { width: 70px; height: 70px; background: linear-gradient(135deg, #10b981 0%, #34d399 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 32px; color: white; }
+                        .form-success h3 { color: #1a1a2e; font-size: 24px; margin-bottom: 12px; font-weight: 700; }
+                        .form-success p { color: #6b7280; margin-bottom: 24px; line-height: 1.6; }
+                        .btn-calendly { background: linear-gradient(135deg, #A78BFA 0%, #818CF8 100%); color: white; border: none; padding: 16px 32px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 8px 25px rgba(167, 139, 250, 0.4); width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+                        .btn-calendly:hover { transform: translateY(-2px); box-shadow: 0 12px 35px rgba(167, 139, 250, 0.5); }
+                        .btn-calendly svg { width: 20px; height: 20px; }
+                        .testimonials-section { padding: 100px 48px; background: linear-gradient(180deg, #fafbff 0%, #F3E8FF 50%, #fafbff 100%); position: relative; overflow: hidden; }
+                        .testimonials-header { display: flex; justify-content: space-between; align-items: flex-end; max-width: 1400px; margin: 0 auto 48px; position: relative; z-index: 1; }
+                        .testimonials-header h2 { font-size: 40px; font-weight: 800; color: #1a1a2e; }
+                        .testimonials-header h2 span { color: #9ca3af; font-weight: 500; }
+                        .testimonials-track { display: flex; gap: 24px; max-width: 1400px; margin: 0 auto; position: relative; z-index: 1; justify-content: center; flex-wrap: nowrap; }
+                        .testimonials-show-more { display: none; }
+                        .btn-show-more { display: flex; align-items: center; justify-content: center; gap: 8px; background: white; color: #A78BFA; border: 2px solid #A78BFA; padding: 14px 28px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; margin: 0 auto; }
+                        .btn-show-more:hover { background: linear-gradient(135deg, #A78BFA 0%, #818CF8 100%); color: white; border-color: transparent; }
+                        .testimonial-card { flex: 0 0 260px; background: white; border-radius: 20px; padding: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); border: 1px solid #f0f0f5; display: flex; flex-direction: column; }
+                        .stars { display: flex; gap: 4px; margin-bottom: 14px; }
+                        .star { color: #A78BFA; font-size: 16px; }
+                        .testimonial-text { font-size: 12px; color: #4b5563; line-height: 1.6; margin-bottom: 20px; flex: 1; }
+                        .testimonial-author { display: flex; align-items: center; gap: 12px; margin-top: auto; }
+                        .author-photo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+                        .author-info h4 { font-size: 13px; font-weight: 700; margin-bottom: 2px; color: #1a1a2e; display: flex; align-items: center; gap: 6px; }
+                        .clutch-badge { display: flex; align-items: center; }
+                        .clutch-badge svg { width: 16px; height: 16px; }
+                        .author-info p { font-size: 11px; color: #9ca3af; }
+                        
+                        /* CASES - КАРТИНКИ БЕЗ ОБРЕЗКИ */
+                        .cases-section { padding: 80px 48px; background: #fafbff; margin: 0 auto; position: relative; overflow: hidden; display: grid; grid-template-columns: 450px 1fr; gap: 60px; max-width: 1400px; min-height: auto; }
+                        .cases-left { display: flex; flex-direction: column; justify-content: center; }
+                        .cases-header h2 { font-size: 48px; font-weight: 900; color: #1a1a2e; margin-bottom: 40px; font-style: italic; }
+                        .case-info { flex: 1; }
+                        .case-title { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+                        .case-title h3 { font-size: 24px; font-weight: 700; color: #1a1a2e; }
+                        .case-tag { font-size: 11px; color: #6b7280; background: white; padding: 6px 12px; border-radius: 50px; font-weight: 500; border: 1px solid #e5e7eb; }
+                        .case-description { font-size: 14px; color: #6b7280; line-height: 1.7; margin-bottom: 12px; }
+                        .case-nav { display: flex; gap: 10px; margin-top: 40px; flex-wrap: wrap; }
+                        .case-nav-dot { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #e5e7eb; background: white; font-size: 14px; font-family: inherit; font-weight: 600; color: #6b7280; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; }
+                        .case-nav-dot.active { background: #1a1a2e; color: white; border-color: #1a1a2e; }
+                        .case-carousel { position: relative; display: flex; align-items: center; justify-content: center; }
+                        .case-image-container { position: relative; width: 100%; max-width: 600px; }
+                        .case-image-wrapper { 
+                            width: 100%; 
+                            display: flex; 
+                            align-items: center; 
+                            justify-content: center;
+                            background: #f8f8fa;
+                            border-radius: 16px; 
+                            overflow: hidden; 
+                            box-shadow: 0 10px 40px rgba(0,0,0,0.1); 
+                        }
+                        /* КАРТИНКИ БЕЗ ОБРЕЗКИ - object-fit: contain */
+                        .case-image { 
+                            max-width: 100%; 
+                            max-height: 500px; 
+                            width: auto;
+                            height: auto;
+                            object-fit: contain; 
+                            transition: opacity 0.5s ease; 
+                        }
+                        .case-image.entering { animation: slideIn 0.5s ease forwards; }
+                        @keyframes slideIn { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: scale(1); } }
+                        .carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(0, 0, 0, 0.1); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #1a1a2e; transition: all 0.3s ease; z-index: 10; }
+                        .carousel-arrow:hover { background: white; transform: translateY(-50%) scale(1.1); }
+                        .carousel-arrow-left { left: -24px; }
+                        .carousel-arrow-right { right: -24px; }
+                        
+                        .cta-section { padding: 100px 48px; background: linear-gradient(180deg, #fafbff 0%, #F3E8FF 50%, #fafbff 100%); text-align: center; position: relative; overflow: hidden; }
+                        .cta-content { position: relative; z-index: 1; }
+                        .cta-label { display: inline-flex; align-items: center; gap: 8px; background: white; color: #A78BFA; padding: 8px 16px; border-radius: 50px; font-size: 13px; font-weight: 600; margin-bottom: 24px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05); }
+                        .cta-section h2 { font-size: clamp(32px, 4vw, 44px); font-weight: 800; color: #1a1a2e; margin-bottom: 16px; line-height: 1.2; }
+                        .cta-section p { font-size: 15px; color: #6b7280; margin-bottom: 32px; max-width: 500px; margin-left: auto; margin-right: auto; }
+                        .btn-primary { background: linear-gradient(135deg, #A78BFA 0%, #818CF8 100%); color: white; border: none; padding: 16px 32px; border-radius: 100px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(167, 139, 250, 0.4); text-decoration: none; display: inline-block; }
+                        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 25px rgba(167, 139, 250, 0.5); }
+                        .footer { background: #fafbff; padding: 60px 48px 40px; }
+                        .footer-content { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto; }
+                        .footer-links { display: flex; gap: 12px; flex-wrap: wrap; }
+                        .footer-link { color: #6b7280; text-decoration: none; font-size: 12px; font-weight: 600; padding: 10px 18px; border: 1px solid #e5e7eb; border-radius: 8px; transition: all 0.3s ease; }
+                        .footer-link:hover { background: linear-gradient(135deg, #A78BFA 0%, #818CF8 100%); color: white; border-color: transparent; }
+                        
+                        @media (max-width: 1400px) { 
+                            .testimonials-track { flex-wrap: wrap; justify-content: center; } 
+                            .testimonial-card { flex: 0 0 calc(33.333% - 16px); min-width: 280px; } 
+                            .cases-section { grid-template-columns: 1fr; max-width: 800px; }
+                            .case-carousel { margin-top: 40px; }
+                        }
+                        @media (max-width: 1024px) { 
+                            .cases-section { grid-template-columns: 1fr; padding: 60px 48px; } 
+                            .cases-left { padding: 0; } 
+                            .case-carousel { margin-top: 40px; }
+                            .case-image-container { max-width: 100%; }
+                            .value-header { grid-template-columns: 1fr; gap: 40px; } 
+                            .value-left { position: relative; top: 0; } 
+                            .testimonial-card { flex: 0 0 calc(50% - 12px); } 
+                            /* 3D элементы на планшете */
+                            .bg-3d-img-1 { width: 350px; }
+                            .bg-3d-img-2 { width: 100px; }
+                            .bg-3d-img-3 { width: 80px; }
+                        }
+                        @media (max-width: 768px) { 
+                            .header { top: 12px; width: calc(100% - 24px); padding: 10px 12px 10px 20px; } 
+                            .hero { padding: 120px 24px 80px; } 
+                            .connect-wrapper { grid-template-columns: 1fr; gap: 48px; } 
+                            .value-section, .connect-section, .testimonials-section, .cta-section { padding: 60px 24px; } 
+                            .cases-section { padding: 60px 24px; }
+                            .footer { padding: 48px 24px 32px; } 
+                            .footer-content { flex-direction: column; gap: 32px; } 
+                            .footer-links { justify-content: center; } 
+                            .testimonials-header { flex-direction: column; align-items: flex-start; gap: 24px; } 
+                            .testimonials-track { padding: 0; overflow: hidden; flex-wrap: wrap; } 
+                            .testimonials-track.collapsed { max-height: 420px; position: relative; } 
+                            .testimonials-track.collapsed::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 100px; background: linear-gradient(to bottom, transparent, #F3E8FF); pointer-events: none; } 
+                            .testimonials-track.expanded { max-height: none; } 
+                            .testimonials-track.expanded::after { display: none; } 
+                            .testimonial-card { flex: 0 0 100%; } 
+                            .testimonials-show-more { display: block; margin-top: 24px; text-align: center; } 
+                            .carousel-arrow { width: 40px; height: 40px; } 
+                            .carousel-arrow-left { left: 10px; } 
+                            .carousel-arrow-right { right: 10px; } 
+                            /* 3D элементы на мобильном */
+                            .bg-3d-img-1 { width: 250px; opacity: 0.7; }
+                            .bg-3d-img-2 { width: 70px; top: 10%; left: 5%; opacity: 0.6; }
+                            .bg-3d-img-3 { width: 60px; bottom: 15%; right: 5%; opacity: 0.6; }
+                            .ceo-header { flex-direction: column; align-items: center; text-align: center; } 
+                            .ceo-stats { grid-template-columns: repeat(3, 1fr); }
+                            .case-image { max-height: 350px; }
+                        }
+                    `}</style>
+
+                    <header className="header">
+                        <div className="logo"><Logo color="#1a1a2e" width={160} /></div>
+                        <a href="#contact-form" onClick={scrollToForm} className="btn-header">Book a call →</a>
+                    </header>
+
+                    <section className="hero">
+                        <Background3D />
+                        <div className="hero-content">
+                            <h1>Your business has grown. But what about your brand?</h1>
+                            <p>Let's bring your visuals in line with your company's actual status. Systematic rebranding for companies that need to scale up, enter new markets, and increase customer trust.</p>
+                            <a href="#contact-form" onClick={scrollToForm} className="hero-btn">Get Started</a>
+                        </div>
+                    </section>
+
+                    <section className="value-section">
+                        <div className="value-wrapper">
+                            <div className="value-header">
+                                <div className="value-left">
+                                    <div className="value-title">
+                                        <h2>Why this meeting matters</h2>
+                                    </div>
+                                    <div className="ceo-card">
+                                        <div className="ceo-header">
+                                            <img src="img/boris-ceo.png" alt="Boris Alexandrov" className="ceo-photo" />
+                                            <div className="ceo-info">
+                                                <h3>Boris Alexandrov</h3>
+                                                <p>CEO & Founder</p>
+                                                <div className="ceo-badges">
+                                                    <span className="ceo-badge">Expert-Vetted</span>
+                                                    <span className="ceo-badge">Top Rated Plus</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <p className="ceo-text">As an Expert-Vetted and Top Rated Plus strategist on Upwork, Boris brings the caliber of a 45-time international award-winning agency (including Red Dot and Effie) directly to your project.</p>
+                                        <div className="ceo-stats">
+                                            <div className="ceo-stat">
+                                                <div className="ceo-stat-value">300+</div>
+                                                <div className="ceo-stat-label">Brand Identities</div>
+                                            </div>
+                                            <div className="ceo-stat">
+                                                <div className="ceo-stat-value">30</div>
+                                                <div className="ceo-stat-label">Countries</div>
+                                            </div>
+                                            <div className="ceo-stat">
+                                                <div className="ceo-stat-value">45</div>
+                                                <div className="ceo-stat-label">Awards</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div className="value-cards">
+                                        {valueCards.map((card, index) => (
+                                            <div key={index} className={`value-card ${activeAccordion === index ? 'active' : ''}`} onClick={() => toggleAccordion(index)}>
+                                                <div className="value-card-header">
+                                                    <div className="value-card-left">
+                                                        <span className="value-card-label">{card.label}</span>
+                                                        <h3>{card.title}</h3>
+                                                    </div>
+                                                    <span className="value-card-toggle">{activeAccordion === index ? '−' : '+'}</span>
+                                                </div>
+                                                <div className="value-card-content"><p>{card.text}</p></div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="value-outcome">
+                                        <p><strong>Outcome:</strong> You'll walk away with professional clarity on your brand's potential and a clear vision of the next steps needed to transform your idea into a powerhouse.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className="connect-section" id="contact-form" ref={contactFormRef}>
+                        <div className="connect-wrapper">
+                            <div className="connect-left">
+                                <h2>Let's connect</h2>
+                                <p>If you have questions or ideas that you'd like to discuss, please fill in the blanks. We'll get back to you as soon as possible.</p>
+                            </div>
+                            <div className="contact-card">
+                                {!formSubmitted ? (
+                                    <form onSubmit={handleFormSubmit}>
+                                        <div className="form-group">
+                                            <input type="text" name="name" className={`form-input ${formErrors.name ? 'error' : ''}`} placeholder="Name *" value={formData.name} onChange={handleInputChange} />
+                                            {formErrors.name && <span className="error-message">{formErrors.name}</span>}
+                                        </div>
+                                        <div className="form-group">
+                                            <input type="email" name="email" className={`form-input ${formErrors.email ? 'error' : ''}`} placeholder="Email *" value={formData.email} onChange={handleInputChange} />
+                                            {formErrors.email && <span className="error-message">{formErrors.email}</span>}
+                                        </div>
+                                        <div className="form-group">
+                                            <input type="tel" name="phone" className={`form-input ${formErrors.phone ? 'error' : ''}`} placeholder="Phone * (digits only)" value={formData.phone} onChange={handleInputChange} />
+                                            {formErrors.phone && <span className="error-message">{formErrors.phone}</span>}
+                                        </div>
+                                        <div className="form-group">
+                                            <input type="text" name="company" className="form-input" placeholder="Company Name" value={formData.company} onChange={handleInputChange} />
+                                        </div>
+                                        <div className="form-group">
+                                            <input type="text" name="help" className="form-input" placeholder="What do you need help with?" value={formData.help} onChange={handleInputChange} />
+                                        </div>
+                                        <div className="checkbox-group">
+                                            <input type="checkbox" name="agreed" id="agreed" checked={formData.agreed} onChange={handleInputChange} />
+                                            <label htmlFor="agreed">Tick the box to get our newsletter. Smart, useful, and sent only when it matters.</label>
+                                        </div>
+                                        <button type="submit" className="btn-submit">Contact us</button>
+                                    </form>
+                                ) : (
+                                    <div className="form-success">
+                                        <div className="success-icon">✓</div>
+                                        <h3>Thank you!</h3>
+                                        <p>Your request has been sent successfully. Now you can book a convenient time for our meeting.</p>
+                                        <button onClick={openCalendly} className="btn-calendly">
+                                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
+                                                <path d="M16 2V6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                                                <path d="M8 2V6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                                                <path d="M3 10H21" stroke="currentColor" strokeWidth="2"/>
+                                                <circle cx="12" cy="16" r="2" fill="currentColor"/>
+                                            </svg>
+                                            Book a meeting
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className="testimonials-section">
+                        <div className="testimonials-header"><h2>Feedback <span>that Matters</span></h2></div>
+                        <div className={`testimonials-track ${showAllTestimonials ? 'expanded' : 'collapsed'}`}>
+                            {testimonials.map((testimonial, index) => (
+                                <div key={index} className="testimonial-card">
+                                    <div className="stars">{[...Array(5)].map((_, i) => <span key={i} className="star">★</span>)}</div>
+                                    <p className="testimonial-text">{testimonial.text}</p>
+                                    <div className="testimonial-author">
+                                        <img src={testimonial.photo} alt={testimonial.name} className="author-photo" />
+                                        <div className="author-info">
+                                            <h4>{testimonial.name} <span className="clutch-badge"><ClutchIcon /></span></h4>
+                                            <p>{testimonial.role}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        {!showAllTestimonials && (
+                            <div className="testimonials-show-more">
+                                <button onClick={() => setShowAllTestimonials(true)} className="btn-show-more">
+                                    Show more reviews
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M6 9L12 15L18 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        )}
+                    </section>
+
+                    <section className="cases-section">
+                        <div className="cases-left">
+                            <div>
+                                <div className="cases-header"><h2>Cases</h2></div>
+                                <div className="case-info">
+                                    <div className="case-title">
+                                        <h3>{currentCase.title}</h3>
+                                        <span className="case-tag">{currentCase.category}</span>
+                                    </div>
+                                    {currentCase.description.map((desc, i) => <p key={i} className="case-description">{desc}</p>)}
+                                </div>
+                            </div>
+                            <div className="case-nav">
+                                {casesData.map((_, index) => (
+                                    <button key={index} className={`case-nav-dot ${activeCase === index ? 'active' : ''}`} onClick={() => switchCase(index)}>
+                                        {String(index + 1).padStart(2, '0')}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="case-carousel">
+                            <div className="case-image-container">
+                                <button className="carousel-arrow carousel-arrow-left" onClick={prevImage}>←</button>
+                                <div className="case-image-wrapper">
+                                    <img key={`${activeCase}-${currentImageIndex}`} src={currentCase.images[currentImageIndex]} alt={`${currentCase.title} case study`} className="case-image entering" />
+                                </div>
+                                <button className="carousel-arrow carousel-arrow-right" onClick={nextImage}>→</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className="cta-section">
+                        <div className="cta-content">
+                            <div className="cta-label"><span>⭐</span> Start your brand analysis</div>
+                            <h2>Let's make something<br />beautiful together</h2>
+                            <p>Unlock the full potential of your idea with our comprehensive brand strategy services.</p>
+                            <a href="#contact-form" onClick={scrollToForm} className="btn-primary">Book a call</a>
+                        </div>
+                    </section>
+
+                    <footer className="footer">
+                        <div className="footer-content">
+                            <div className="logo"><Logo color="#1a1a2e" width={160} /></div>
+                            <div className="footer-links">
+                                {socialLinks.map((link, index) => <a key={index} href={link.url} className="footer-link" target="_blank" rel="noopener noreferrer">{link.name}</a>)}
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<BrandonArchibaldLanding />);
+    </script>
+</body>
+</html>
